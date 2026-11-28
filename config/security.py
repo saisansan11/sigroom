@@ -33,3 +33,17 @@ def client_ip_configuration_warning(debug: bool, header: str, hops: int | None) 
         "ยังไม่ได้ตั้ง CLIENT_IP_HEADER หรือ TRUSTED_PROXY_HOPS: IP ใน audit log ปลอมได้ "
         "และตัวจำกัดคำขอที่พักสาธารณะต่อผู้ส่งเลี่ยงได้ — ตรวจค่าที่ถูกต้องจาก /ops/client-ip/"
     )
+
+
+DEV_SECRET_KEY = "dev-only-change-me"
+
+
+def secret_key_configuration_error(secret_key: str, running_on_cloud_run: bool) -> str:
+    """ห้ามขึ้น Cloud Run ด้วย SECRET_KEY สำรอง — ค่านี้อยู่ใน repo สาธารณะ
+    ใครก็ปลอม session cookie (รวมถึงสิทธิ์ admin) และ token รีเซ็ตรหัสผ่านได้"""
+    if running_on_cloud_run and (not secret_key or secret_key == DEV_SECRET_KEY):
+        return (
+            "DJANGO_SECRET_KEY ไม่ได้ตั้งค่าบน Cloud Run (ใช้ค่าสำรองที่เปิดเผยใน repo) — "
+            "ตั้ง env DJANGO_SECRET_KEY บน service ก่อน deploy"
+        )
+    return ""

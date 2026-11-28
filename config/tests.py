@@ -1,4 +1,9 @@
-from .security import password_reset_email_configuration_warning, secure_configuration_warning
+from .security import (
+    DEV_SECRET_KEY,
+    password_reset_email_configuration_warning,
+    secret_key_configuration_error,
+    secure_configuration_warning,
+)
 
 
 def test_secure_configuration_warns_for_both_pilot_traps():
@@ -33,3 +38,10 @@ def test_password_reset_email_configuration_warns_for_production_traps():
         "django.core.mail.backends.console.EmailBackend",
         "",
     ) == ""
+
+
+def test_secret_key_error_blocks_dev_key_on_cloud_run_only():
+    assert secret_key_configuration_error(DEV_SECRET_KEY, True)
+    assert secret_key_configuration_error("", True)
+    assert secret_key_configuration_error("a-real-random-secret", True) == ""
+    assert secret_key_configuration_error(DEV_SECRET_KEY, False) == ""
