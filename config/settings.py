@@ -9,9 +9,13 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from django.core.exceptions import ImproperlyConfigured
+
 from .security import (
+    DEV_SECRET_KEY,
     client_ip_configuration_warning,
     password_reset_email_configuration_warning,
+    secret_key_configuration_error,
     secure_configuration_warning,
 )
 
@@ -28,7 +32,11 @@ WEBPUSH_VAPID_SUBJECT = os.environ.get("WEBPUSH_VAPID_SUBJECT", "").strip()
 PUBLIC_LODGING_RATE_WINDOW_SECONDS = int(os.environ.get("PUBLIC_LODGING_RATE_WINDOW_SECONDS", "900"))
 PUBLIC_LODGING_RATE_PHONE_LIMIT = int(os.environ.get("PUBLIC_LODGING_RATE_PHONE_LIMIT", "3"))
 PUBLIC_LODGING_RATE_CLIENT_LIMIT = int(os.environ.get("PUBLIC_LODGING_RATE_CLIENT_LIMIT", "8"))
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-change-me")
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", DEV_SECRET_KEY)
+# Cloud Run ตั้ง K_SERVICE ให้ทุก service container — ล้มทันทีแทนที่จะรันด้วยค่าสำรองที่อยู่ใน repo
+_secret_key_error = secret_key_configuration_error(SECRET_KEY, bool(os.environ.get("K_SERVICE")))
+if _secret_key_error:
+    raise ImproperlyConfigured(_secret_key_error)
 DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h]
 CSRF_TRUSTED_ORIGINS = [
